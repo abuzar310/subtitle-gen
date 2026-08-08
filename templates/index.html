@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+<title>Subtitle Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{height:100%;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  background:#07070a;color:oklch(0.95 0.008 70);
+  min-height:100dvh;display:flex;flex-direction:column;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden
+}
+::selection{background:#f59e0b;color:#000}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:oklch(1 0 0 / 0.08);border-radius:2px}
+
+/* ── Ambient BG ── */
+.bg-ambient{
+  position:fixed;inset:0;z-index:-1;overflow:hidden;
+  background:radial-gradient(ellipse 60% 50% at 50% -10%, oklch(0.55 0.18 70 / 0.04), transparent),
+             radial-gradient(ellipse 40% 30% at 30% 80%, oklch(0.55 0.18 70 / 0.025), transparent),
+             radial-gradient(ellipse 50% 40% at 70% 60%, oklch(0.5 0.15 50 / 0.02), transparent)
+}
+.bg-orb{
+  position:absolute;width:600px;height:600px;border-radius:50%;
+  top:-200px;left:50%;margin-left:-300px;
+  background:radial-gradient(circle, oklch(0.72 0.18 70 / 0.03), transparent 70%);
+  animation:orbPulse 8s ease-in-out infinite;pointer-events:none
+}
+@keyframes orbPulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.15);opacity:1}}
+
+/* ── Layout ── */
+.container{max-width:560px;margin:0 auto;padding:40px 20px 32px;width:100%;flex:1;position:relative}
+
+/* ── Header ── */
+header{text-align:center;margin-bottom:36px}
+.logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:6px;user-select:none}
+.logo svg{width:22px;height:22px;flex-shrink:0}
+.logo-text{
+  font-size:23px;font-weight:800;letter-spacing:-0.04em;
+  background:linear-gradient(135deg,#fbbf24,#f59e0b,#d97706);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text
+}
+.logo-badge{
+  display:inline-flex;align-items:center;padding:2px 10px;
+  background:oklch(0.72 0.18 70 / 0.08);border:1px solid oklch(0.72 0.18 70 / 0.12);
+  border-radius:100px;font-size:9px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:#f59e0b;margin-left:2px
+}
+.tagline{font-size:13px;color:oklch(0.55 0.008 70);font-weight:500;margin-bottom:14px}
+
+/* ── Network Bar ── */
+.net-bar{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px 5px 8px;background:oklch(1 0 0 / 0.03);border:1px solid oklch(1 0 0 / 0.06);
+  border-radius:100px;cursor:pointer;transition:all .25s;
+  font-size:12px;font-weight:500;user-select:none;animation:fadeUp .6s .15s both
+}
+.net-bar:hover{background:oklch(1 0 0 / 0.06);border-color:oklch(1 0 0 / 0.1)}
+.net-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;position:relative;flex-shrink:0}
+.net-dot::after{content:'';position:absolute;inset:-3px;border-radius:50%;background:#22c55e;opacity:.25;animation:pulseDot 2s ease infinite}
+@keyframes pulseDot{0%,100%{transform:scale(1)}50%{transform:scale(1.6)}}
+.net-url{font-family:'JetBrains Mono',monospace;font-size:11px;color:oklch(0.72 0.18 70);letter-spacing:0}
+.net-badge{padding:2px 9px;border-radius:100px;font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:oklch(0.72 0.18 70 / 0.08);color:#f59e0b;transition:all .2s}
+.qr-wrap{display:none;justify-content:center;margin-top:14px;animation:slideDown .35s}
+.qr-wrap.active{display:flex;flex-direction:column;align-items:center;gap:8px}
+.qr-wrap img{border-radius:8px;background:#fff;padding:6px;width:128px;height:128px;box-shadow:0 0 0 1px oklch(0.72 0.18 70 / .12),0 0 32px oklch(0.72 0.18 70 / .06)}
+.qr-wrap .hint{font-size:10px;color:oklch(0.5 0.008 70)}
+@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Drop Zone ── */
+.drop-zone{
+  position:relative;background:oklch(1 0 0 / 0.02);border:1.5px dashed oklch(1 0 0 / 0.07);
+  border-radius:14px;padding:52px 28px;text-align:center;cursor:pointer;
+  transition:all .4s;margin-bottom:16px;user-select:none;
+  animation:fadeUp .6s .25s both;overflow:hidden
+}
+.drop-zone::before{
+  content:'';position:absolute;inset:-1px;border-radius:14px;
+  background:conic-gradient(from 0deg, transparent, oklch(0.72 0.18 70 / .08), transparent 60%);
+  opacity:0;transition:opacity .5s;pointer-events:none
+}
+.drop-zone.dragover::before,.drop-zone:hover::before{opacity:1;animation:borderSpin 3s linear infinite}
+@keyframes borderSpin{to{transform:rotate(360deg)}}
+.drop-zone:active{transform:scale(.985)}
+.drop-zone.dragover,.drop-zone:hover{border-color:transparent;background:oklch(1 0 0 / 0.04)}
+.drop-icon-wrap{
+  width:52px;height:52px;margin:0 auto 14px;border-radius:12px;
+  background:oklch(1 0 0 / 0.04);border:1px solid oklch(1 0 0 / 0.07);
+  display:flex;align-items:center;justify-content:center;position:relative
+}
+.drop-icon-wrap svg{width:22px;height:22px;color:oklch(0.65 0.14 70);transition:transform .4s}
+.drop-zone.dragover .drop-icon-wrap svg{transform:scale(1.15) translateY(-2px);color:#f59e0b}
+.drop-label{font-size:15px;font-weight:600;color:oklch(0.92 0.01 70)}
+.drop-sublabel{font-size:12px;color:oklch(0.52 0.008 70);margin-top:5px}
+.drop-sublabel span{color:#f59e0b;font-weight:600}
+.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.file-chip{
+  display:none;margin-top:14px;padding:7px 16px;background:oklch(1 0 0 / 0.04);
+  border:1px solid oklch(0.72 0.18 70 / .12);border-radius:100px;
+  font-size:12px;font-weight:600;color:#fbbf24;letter-spacing:.01em;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.drop-zone.has-file .file-chip{display:inline-block;animation:chipPop .35s}
+@keyframes chipPop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+
+/* ── Controls ── */
+.controls{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:12px 16px;background:oklch(1 0 0 / 0.02);border:1px solid oklch(1 0 0 / 0.06);
+  border-radius:10px;margin-bottom:16px;animation:fadeUp .6s .35s both
+}
+.controls label{font-size:12px;font-weight:600;color:oklch(0.7 0.01 70);letter-spacing:.02em}
+.controls select{
+  background:oklch(1 0 0 / 0.04);color:oklch(0.92 0.01 70);border:1px solid oklch(1 0 0 / 0.07);
+  border-radius:6px;padding:7px 30px 7px 10px;font-size:12px;
+  font-family:inherit;font-weight:500;cursor:pointer;outline:none;
+  transition:border-color .2s;-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23666' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center
+}
+.controls select:focus{border-color:#f59e0b}
+.controls .hint{font-size:10px;color:oklch(0.45 0.005 70);white-space:nowrap}
+.spacer{flex:1}
+
+/* ── Btn ── */
+.btn-gen{
+  position:relative;background:linear-gradient(135deg,#f59e0b,#d97706);
+  color:#000;border:none;border-radius:8px;padding:9px 24px;
+  font-size:13px;font-weight:700;font-family:inherit;
+  cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:8px;
+  -webkit-user-select:none;user-select:none;overflow:hidden
+}
+.btn-gen::after{content:'';position:absolute;inset:0;border-radius:8px;background:#fff;opacity:0;transition:opacity .2s}
+.btn-gen:active{transform:scale(.96)}
+.btn-gen:active::after{opacity:.12}
+.btn-gen:disabled{opacity:.2;cursor:not-allowed;transform:none;filter:grayscale(1)}
+.btn-gen:not(:disabled):hover{filter:brightness(1.1);box-shadow:0 0 0 3px oklch(0.72 0.18 70 / .12),0 4px 20px oklch(0.72 0.18 70 / .15);transform:translateY(-1px)}
+.btn-gen svg{width:14px;height:14px;transition:transform .3s}
+.btn-gen:not(:disabled):hover svg{transform:translateX(2px)}
+
+/* ── Progress Card ── */
+.progress-card{
+  display:none;background:oklch(1 0 0 / 0.02);border-radius:14px;
+  padding:24px;margin-bottom:16px;border:1px solid oklch(1 0 0 / 0.06);
+  animation:cardSlide .4s
+}
+.progress-card.active{display:block}
+@keyframes cardSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.progress-track{width:100%;height:3px;background:oklch(1 0 0 / 0.05);border-radius:2px;overflow:hidden;margin-bottom:16px}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#f59e0b,#d97706,#f59e0b);background-size:200% 100%;border-radius:2px;transition:width .45s;animation:barShimmer 2s linear infinite}
+@keyframes barShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.progress-header{display:flex;align-items:center;gap:12px}
+.spinner{width:16px;height:16px;border:2px solid oklch(1 0 0 / 0.06);border-top-color:#f59e0b;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress-label{font-size:13px;font-weight:600;color:oklch(0.72 0.01 70)}
+.progress-count{font-size:11px;color:oklch(0.5 0.008 70);font-family:'JetBrains Mono',monospace;margin-top:1px}
+
+/* ── Waveform Visualizer ── */
+.waveform{
+  display:none;align-items:center;gap:2px;height:24px;margin:12px 0 0;padding:0 2px
+}
+.waveform.active{display:flex}
+.waveform .bar{
+  width:3px;background:linear-gradient(to top,#f59e0b,#fbbf24);border-radius:2px;
+  animation:waveAnim .5s ease infinite alternate;transform-origin:bottom
+}
+.waveform .bar:nth-child(1){height:8px;animation-delay:0s}.waveform .bar:nth-child(2){height:14px;animation-delay:.05s}.waveform .bar:nth-child(3){height:20px;animation-delay:.1s}.waveform .bar:nth-child(4){height:16px;animation-delay:.15s}.waveform .bar:nth-child(5){height:24px;animation-delay:.2s}.waveform .bar:nth-child(6){height:18px;animation-delay:.25s}.waveform .bar:nth-child(7){height:12px;animation-delay:.3s}.waveform .bar:nth-child(8){height:22px;animation-delay:.35s}.waveform .bar:nth-child(9){height:10px;animation-delay:.4s}.waveform .bar:nth-child(10){height:16px;animation-delay:.45s}.waveform .bar:nth-child(11){height:20px;animation-delay:.5s}.waveform .bar:nth-child(12){height:8px;animation-delay:.55s}
+@keyframes waveAnim{0%{transform:scaleY(.4)}100%{transform:scaleY(1)}}
+
+/* ── Word Stream ── */
+.word-stream{
+  display:none;margin-top:14px;background:#07070a;border-radius:8px;
+  padding:16px;max-height:150px;overflow-y:auto;border:1px solid oklch(1 0 0 / 0.05)
+}
+.word-stream.active{display:block}
+.word-stream .w{
+  display:inline;font-size:15px;font-weight:600;color:#fbbf24;
+  opacity:0;animation:wordPop .25s forwards;margin-right:4px;line-height:1.7
+}
+.word-stream .punct{color:oklch(0.5 0.008 70);font-weight:400}
+@keyframes wordPop{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
+.word-stream:empty::after{content:'Waiting for transcription…';color:oklch(0.4 0.005 70);font-size:12px;font-style:italic}
+
+/* ── Results ── */
+.results-card{
+  display:none;background:oklch(1 0 0 / 0.02);border-radius:14px;
+  padding:24px;border:1px solid oklch(1 0 0 / 0.06);margin-bottom:16px;animation:cardSlide .4s
+}
+.results-card.active{display:block}
+.results-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.check-wrap{
+  width:40px;height:40px;border-radius:50%;
+  background:oklch(0.7 0.2 145 / 0.06);border:1px solid oklch(0.7 0.2 145 / 0.1);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  animation:checkPop .5s
+}
+@keyframes checkPop{0%{transform:scale(0)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
+.check-wrap svg{width:18px;height:18px;color:#22c55e}
+.results-head h2{font-size:16px;font-weight:700}
+.results-head p{font-size:12px;color:oklch(0.55 0.008 70);margin-top:1px}
+.results-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-dl{
+  display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;border:none;
+  border-radius:8px;padding:11px 26px;font-size:13px;font-weight:700;
+  font-family:inherit;cursor:pointer;text-decoration:none;transition:all .25s
+}
+.btn-dl:active{transform:scale(.96)}
+.btn-dl:hover{box-shadow:0 0 0 3px oklch(0.72 0.18 70 / .12),0 4px 20px oklch(0.72 0.18 70 / .12);filter:brightness(1.06)}
+.btn-dl svg{width:14px;height:14px}
+.btn-sec{
+  display:inline-flex;align-items:center;gap:8px;
+  background:oklch(1 0 0 / 0.04);color:oklch(0.72 0.01 70);border:1px solid oklch(1 0 0 / 0.07);
+  border-radius:8px;padding:11px 22px;font-size:13px;font-weight:600;
+  font-family:inherit;cursor:pointer;transition:all .2s
+}
+.btn-sec:active{transform:scale(.96)}
+.btn-sec:hover{border-color:#f59e0b;color:#f59e0b;background:oklch(0.72 0.18 70 / 0.04)}
+.btn-sec svg{width:14px;height:14px;flex-shrink:0}
+
+/* ── Preview ── */
+.preview-box{
+  margin-top:14px;background:#07070a;border-radius:8px;
+  padding:16px;max-height:180px;overflow-y:auto;border:1px solid oklch(1 0 0 / 0.05);
+  font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;color:oklch(0.5 0.008 70)
+}
+.preview-box .n{color:oklch(0.4 0.005 70);user-select:none}
+.preview-box .t{color:#d97706}
+.preview-box .w{color:#fbbf24;font-weight:600}
+
+/* ── Error ── */
+.error-box{
+  display:none;padding:12px 16px;margin-bottom:16px;
+  background:oklch(0.6 0.22 25 / 0.06);border:1px solid oklch(0.6 0.22 25 / 0.1);
+  border-radius:10px;color:#ef4444;font-size:13px;font-weight:600;
+  animation:shake .4s
+}
+.error-box.active{display:block}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+
+/* ── Footer ── */
+footer{text-align:center;padding:24px 20px 32px;font-size:11px;color:oklch(0.38 0.005 70);letter-spacing:.02em;position:relative}
+footer::before{content:'';display:block;width:40px;height:1px;background:oklch(1 0 0 / 0.06);margin:0 auto 16px}
+
+/* ── Mobile ── */
+@media(max-width:640px){
+  .container{padding:28px 16px 24px}
+  header{margin-bottom:28px}
+  .logo svg{width:19px;height:19px}
+  .logo-text{font-size:20px}
+  .drop-zone{padding:36px 20px}
+  .drop-icon-wrap{width:44px;height:44px;margin-bottom:12px}
+  .drop-icon-wrap svg{width:18px;height:18px}
+  .controls{flex-direction:column;align-items:stretch;padding:12px}
+  .controls .hint{text-align:center}
+  .spacer{display:none}
+  .btn-gen{justify-content:center;padding:11px}
+  .results-actions{flex-direction:column}
+  .btn-dl,.btn-sec{justify-content:center;padding:12px 20px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-ambient"><div class="bg-orb"></div></div>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" color="#f59e0b">
+        <circle cx="12" cy="12" r="10" stroke-opacity=".4"/>
+        <path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>
+        <path d="M2 12h20" stroke-opacity=".6"/>
+        <path d="M10 9l4 3-4 3" stroke="#f59e0b" stroke-width="2"/>
+      </svg>
+      <span class="logo-text">Subtitle</span>
+      <span class="logo-badge">Studio</span>
+    </div>
+    <div class="tagline">One-word subtitles for reels &middot; shorts &middot; TikToks</div>
+    <div class="net-bar" id="netBar">
+      <span class="net-dot"></span>
+      <span class="net-url" id="netUrl">{{ base }}</span>
+      <span class="net-badge" id="netBadge">{{ "public" if "lhr.life" in base else "QR" }}</span>
+    </div>
+    <div class="qr-wrap" id="qrWrap">
+      <img id="qrImg" src="/api/qr" alt="QR code" />
+      <div class="hint">Open this URL on your phone — works anywhere</div>
+    </div>
+  </header>
+
+  <!-- ── Drop Zone ── -->
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept="video/*,audio/*" />
+    <div class="drop-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </div>
+    <div class="drop-label">Drop video or audio here</div>
+    <div class="drop-sublabel">or tap to browse &middot; MP4, MOV, MKV, MP3, WAV &middot; <span>up to 2 GB</span></div>
+    <div class="file-chip" id="fileChip">&#x1F4C1; <span id="fileName"></span></div>
+  </div>
+
+  <!-- ── Controls ── -->
+  <div class="controls">
+    <label for="modelSelect">Model</label>
+    <select id="modelSelect">
+      <option value="turbo">Turbo</option>
+      <option value="small">Small</option>
+      <option value="medium">Medium</option>
+      <option value="large">Large</option>
+    </select>
+    <span class="hint">Turbo is fastest &middot; Large most accurate</span>
+    <span class="spacer"></span>
+    <button class="btn-gen" id="genBtn" disabled>
+      Generate
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+
+  <!-- ── Progress ── -->
+  <div class="progress-card" id="progressCard">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-header">
+      <div class="spinner" id="spinner"></div>
+      <div>
+        <div class="progress-label" id="progressLabel">Starting&hellip;</div>
+        <div class="progress-count" id="progressCount"></div>
+      </div>
+    </div>
+    <div class="waveform" id="waveform">
+      <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    </div>
+    <div class="word-stream" id="wordStream"></div>
+  </div>
+
+  <!-- ── Error ── -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- ── Results ── -->
+  <div class="results-card" id="resultsCard">
+    <div class="results-head">
+      <div class="check-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div><h2>Subtitles ready</h2><p id="resultsInfo">Generated successfully</p></div>
+    </div>
+    <div class="results-actions">
+      <a class="btn-dl" id="downloadBtn" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download .SRT
+      </a>
+      <button class="btn-sec" id="resetBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        New file
+      </button>
+    </div>
+    <div class="preview-box" id="previewBox"></div>
+  </div>
+
+  <footer>Local processing &middot; Nothing is uploaded to any server</footer>
+</div>
+
+<script>
+(function(){
+  var base = '{{ base }}';
+  document.getElementById('netUrl').textContent = base.replace(/^https?:\/\//,'');
+
+  // QR
+  var qw=document.getElementById('qrWrap'), nb=document.getElementById('netBar'), ng=document.getElementById('netBadge'), qv=false;
+  nb.addEventListener('click',function(){qv=!qv;qw.classList.toggle('active',qv);ng.textContent=qv?'hide':'QR'});
+
+  // State
+  var jid=null,es=null,wc=0,busy=false;
+  var dz=document.getElementById('dropZone'),fi=document.getElementById('fileInput'),fc=document.getElementById('fileChip'),fn=document.getElementById('fileName');
+  var gb=document.getElementById('genBtn'),ms=document.getElementById('modelSelect');
+  var pc=document.getElementById('progressCard'),pf=document.getElementById('progressFill'),sp=document.getElementById('spinner');
+  var pl=document.getElementById('progressLabel'),pn=document.getElementById('progressCount'),wf=document.getElementById('waveform');
+  var ws=document.getElementById('wordStream'),eb=document.getElementById('errorBox');
+  var rc=document.getElementById('resultsCard'),ri=document.getElementById('resultsInfo');
+  var db=document.getElementById('downloadBtn'),rb=document.getElementById('resetBtn'),pb=document.getElementById('previewBox');
+
+  function hf(f){
+    if(!f)return;
+    fn.textContent=f.name+' ('+(f.size/1024/1024).toFixed(1)+' MB)';
+    dz.classList.add('has-file');gb.disabled=false;
+  }
+  fi.addEventListener('change',function(){hf(fi.files[0])});
+  dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('dragover')});
+  dz.addEventListener('dragleave',function(){dz.classList.remove('dragover')});
+  dz.addEventListener('drop',function(e){
+    e.preventDefault();dz.classList.remove('dragover');
+    if(e.dataTransfer.files.length>0){fi.files=e.dataTransfer.files;hf(e.dataTransfer.files[0])}
+  });
+
+  gb.addEventListener('click',async function(){
+    var f=fi.files[0];if(!f||busy)return;
+    busy=true;eb.classList.remove('active');rc.classList.remove('active');
+    ws.classList.remove('active');ws.innerHTML='';wf.classList.add('active');
+    pc.classList.add('active');pf.style.width='0%';sp.style.display='block';
+    pl.textContent='Starting…';pn.textContent='';gb.disabled=true;wc=0;
+    var fd=new FormData();fd.append('video',f);fd.append('model',ms.value);
+    try{
+      var r=await fetch('/api/upload',{method:'POST',body:fd});
+      var d=await r.json();if(d.error)throw Error(d.error);
+      jid=d.job;if(es)es.close();
+      es=new EventSource('/api/stream/'+jid);
+      es.onmessage=function(e){
+        var ev=JSON.parse(e.data);
+        if(ev.type==='progress'||ev.type==='stage'){
+          if(ev.pct!=null)pf.style.width=ev.pct+'%';
+          if(ev.label)pl.textContent=ev.label;
+          if(ev.count!=null)pn.textContent=ev.count+' words';
+          if(ev.word){wf.classList.remove('active');addW(ev.word)}
+        }else if(ev.type==='done'){
+          pf.style.width='100%';sp.style.display='none';wf.classList.remove('active');
+          pl.textContent='Complete';pn.textContent=ev.count+' words in '+ev.elapsed+'s';
+          setTimeout(function(){
+            pc.classList.remove('active');rc.classList.add('active');
+            ri.textContent=ev.count+' words generated in '+ev.elapsed+'s';
+            db.href=ev.url;
+            if(ev.preview){
+              pb.innerHTML=ev.preview.split('\n').map(function(l){
+                if(/^\d+$/.test(l.trim()))return '<span class="n">'+l+'</span>';
+                if(l.includes('-->'))return '<span class="t">'+l+'</span>';
+                if(l.trim())return '<span class="w">'+l+'</span>';
+                return '';
+              }).join('\n');
+            }
+          },600);
+          busy=false;gb.disabled=false;
+        }else if(ev.type==='error'){
+          eb.textContent='✕  '+ev.msg;eb.classList.add('active');
+          busy=false;gb.disabled=false;pc.classList.remove('active');
+        }
+      };
+    }catch(x){eb.textContent='✕  '+x.message;eb.classList.add('active');busy=false;gb.disabled=false;pc.classList.remove('active')}
+  });
+
+  function addW(wd){
+    if(wc===0)ws.classList.add('active');
+    wc++;var s=document.createElement('span');
+    s.className='w'+(/^[.,!?;:]$/.test(wd.w)?' punct':'');
+    s.textContent=wd.w+' ';ws.appendChild(s);ws.scrollTop=ws.scrollHeight;
+  }
+
+  rb.addEventListener('click',function(){
+    rc.classList.remove('active');pc.classList.remove('active');ws.classList.remove('active');
+    ws.innerHTML='';if(es)es.close();dz.classList.remove('has-file');
+    fi.value='';gb.disabled=true;wc=0;busy=false;
+    if(jid){fetch('/api/cleanup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job:jid})}).catch(function(){});jid=null}
+  });
+})();
+</script>
+</body>
+</html>
